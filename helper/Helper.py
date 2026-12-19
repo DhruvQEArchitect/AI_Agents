@@ -18,4 +18,5 @@ def select_prompt():
     if user_input == "1": user_input = "SeniorQA.md"
     if user_input == "2": user_input = "BDDScripter.md"
     if user_input == "3": user_input = "BDDScenarioWriter.md"
+    if user_input == "4": user_input = "PRReviewerAgent.md"
     return user_input
