@@ -36,7 +36,7 @@ class PRReviewAgent:
         )
 
     def get_pr_files(self, owner: str, repo: str, pr_number: int):
-        url = f"https://api.github.com/{owner}/{repo}/pulls/{pr_number}/files"
+        url = f"https://api.github.com/repos/{owner}/{repo}/pulls/{pr_number}/files"
         all_files = []
         page = 1
 
@@ -177,7 +177,7 @@ class PRReviewAgent:
         return review
 
     def post_review(self, owner, repo, pr_number, review):
-        url = f"https://api.github.com/{owner}/{repo}/issues/{pr_number}/comments"
+        url = f"https://api.github.com/repos/{owner}/{repo}/issues/{pr_number}/comments"
 
         review_text = self.format_review_comment(review)
         payload = {"body": review_text}
