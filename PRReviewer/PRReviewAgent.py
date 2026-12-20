@@ -16,7 +16,7 @@ class PRReviewAgent:
     def __init__(self):
         self.github_token = (os.getenv("GITHUB_TOKEN") or "").strip()
         self.groq_api_key = (os.getenv("GROQ_API_KEY") or "").strip()
-        self.model_path = (os.getenv("MODEL_PATH") or "llama-3.3-70b-versatile").strip()
+        self.model_path = (os.getenv("MODEL_PATH") or "qwen/qwen3.8-27b").strip()
 
         if not self.github_token:
             raise ValueError("Missing GITHUB_TOKEN environment variable.")
