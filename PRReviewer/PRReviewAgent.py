@@ -27,8 +27,6 @@ class PRReviewAgent:
             base_url="https://api.groq.com/openai/v1"
         )
 
-        self.system_prompt = Helper.read_prompts(Helper.select_prompt())
-
     def get_pr_files(self, owner: str, repo: str, pr_number: int):
         url = f"https://api.github.com/repos/{owner}/{repo}/pulls/{pr_number}/files"
 
