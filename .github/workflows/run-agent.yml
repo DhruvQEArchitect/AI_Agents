@@ -41,7 +41,7 @@ jobs:
         env:
           PYTHONPATH: .
           GITHUB_TOKEN: ${{ secrets.AGENT_TOKEN }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.LLM_API_KEY }}
           MODEL_PATH: ${{ inputs.model_path }}
           PR_NUMBER: ${{ inputs.pr_number }}
           TARGET_REPO: ${{ inputs.target_repo }}
