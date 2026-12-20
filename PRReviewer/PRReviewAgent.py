@@ -4,6 +4,7 @@ import requests
 import sys
 from openai import OpenAI
 from dotenv import load_dotenv
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from helper import Helper
 
@@ -13,8 +14,15 @@ load_dotenv()
 class PRReviewAgent:
 
     def __init__(self):
-        self.github_token = os.getenv("GITHUB_TOKEN")
-        self.groq_api_key = os.getenv("GROQ_API_KEY")
+        self.github_token = (os.getenv("GITHUB_TOKEN") or "").strip()
+        self.groq_api_key = (os.getenv("GROQ_API_KEY") or "").strip()
+        self.model_path = (os.getenv("MODEL_PATH") or "llama-3.3-70b-versatile").strip()
+
+        if not self.github_token:
+            raise ValueError("Missing GITHUB_TOKEN environment variable.")
+        if not self.groq_api_key:
+            raise ValueError("Missing GROQ_API_KEY environment variable.")
+
         self.system_prompt = Helper.read_prompts(Helper.select_prompt("PRReviewerAgent.md"))
 
         self.github_headers = {
@@ -24,20 +32,33 @@ class PRReviewAgent:
 
         self.llm = OpenAI(
             api_key=self.groq_api_key,
-            base_url="https://api.groq.com/openai/v1"
+            base_url="https://groq.com"
         )
 
     def get_pr_files(self, owner: str, repo: str, pr_number: int):
-        url = f"https://api.github.com/repos/{owner}/{repo}/pulls/{pr_number}/files"
+        url = f"https://github.com{owner}/{repo}/pulls/{pr_number}/files"
+        all_files = []
+        page = 1
 
-        response = requests.get(
-            url,
-            headers=self.github_headers,
-            timeout=30
-        )
+        while True:
+            response = requests.get(
+                url,
+                headers=self.github_headers,
+                params={"per_page": 100, "page": page},
+                timeout=30
+            )
+            response.raise_for_status()
+            batch = response.json()
 
-        response.raise_for_status()
-        return response.json()
+            if not batch:
+                break
+
+            all_files.extend(batch)
+            if len(batch) < 100:
+                break
+            page += 1
+
+        return all_files
 
     def build_diff(self, files):
         diffs = []
@@ -49,17 +70,16 @@ class PRReviewAgent:
                 continue
 
             diffs.append(
-                f"""
-    FILE: {file['filename']}
-    STATUS: {file.get('status', 'unknown')}
-    ```diff
-    {patch}
-    """)
+                f"FILE: {file['filename']}\n"
+                f"STATUS: {file.get('status', 'unknown')}\n"
+                f"```diff\n{patch}\n```"
+            )
+
         return "\n\n".join(diffs)
 
     def review_with_groq(self, diff_content):
         response = self.llm.chat.completions.create(
-            model=os.getenv("MODEL_PATH"),
+            model=self.model_path,
             temperature=0.1,
             response_format={"type": "json_object"},
             messages=[
@@ -77,7 +97,6 @@ class PRReviewAgent:
         return json.loads(response.choices[0].message.content)
 
     def format_review_comment(self, review):
-
         comment = "## 🤖 AI PR Review Report\n\n"
 
         comment += "### 📋 Summary\n"
@@ -89,32 +108,14 @@ class PRReviewAgent:
 
         if not issues:
             comment += "✅ No issues identified.\n\n"
-
         else:
             for index, issue in enumerate(issues, start=1):
                 comment += f"#### Issue {index}\n\n"
-
-                comment += (
-                    f"**Severity:** {issue.get('severity', 'N/A')}\n\n"
-                )
-
-                comment += (
-                    f"**File:** `{issue.get('file', 'N/A')}`\n\n"
-                )
-
-                comment += (
-                    f"**Category:** {issue.get('category', 'N/A')}\n\n"
-                )
-
-                comment += (
-                    f"**Issue:** {issue.get('comment', 'N/A')}\n\n"
-                )
-
-                comment += (
-                    f"**Recommendation:** "
-                    f"{issue.get('recommendation', 'N/A')}\n\n"
-                )
-
+                comment += f"**Severity:** {issue.get('severity', 'N/A')}\n\n"
+                comment += f"**File:** `{issue.get('file', 'N/A')}`\n\n"
+                comment += f"**Category:** {issue.get('category', 'N/A')}\n\n"
+                comment += f"**Issue:** {issue.get('comment', 'N/A')}\n\n"
+                comment += f"**Recommendation:** {issue.get('recommendation', 'N/A')}\n\n"
                 comment += "---\n\n"
 
         comment += "### 🎯 Final Recommendation\n\n"
@@ -123,13 +124,10 @@ class PRReviewAgent:
 
         if recommendation == "APPROVE":
             comment += "✅ **Approve**"
-
         elif recommendation == "APPROVE_WITH_SUGGESTIONS":
             comment += "⚠️ **Approve with Suggestions**"
-
         elif recommendation == "REQUEST_CHANGES":
             comment += "❌ **Request Changes**"
-
         else:
             comment += recommendation
 
@@ -139,64 +137,50 @@ class PRReviewAgent:
         return comment
 
     def review_pr(
-            self,
-            owner: str,
-            repo: str,
-            pr_number: int,
-            post_comments: bool = True
+        self,
+        owner: str,
+        repo: str,
+        pr_number: int,
+        post_comments: bool = True
     ):
-
-        print(f"Reviewing PR #{pr_number}")
+        print(f"Reviewing PR #{pr_number} in {owner}/{repo}")
 
         # Step 1: Fetch PR files
-        files = self.get_pr_files(
-            owner,
-            repo,
-            pr_number
-        )
+        files = self.get_pr_files(owner, repo, pr_number)
+        print(f"Fetched {len(files)} changed file(s) from PR #{pr_number}.")
 
         # Step 2: Generate code diff
         diff_content = self.build_diff(files)
 
         if not diff_content:
-            return {
-                "summary": "No reviewable code changes found.",
+            print(f"⚠️ No reviewable patch found across {len(files)} file(s).")
+            review = {
+                "summary": "No reviewable code changes found (e.g., empty commit or binary-only files).",
                 "issues": [],
                 "recommendation": "NOT_REVIEWED"
             }
+            if post_comments:
+                self.post_review(owner, repo, pr_number, review)
+            return review
 
         # Step 3: Review with Groq
         print("Analyzing PR using Groq...")
-
         review = self.review_with_groq(diff_content)
-
         print("Code review completed!")
 
         # Step 4: Post review to GitHub
         if post_comments:
             print("Posting review comments to GitHub...")
-
-            self.post_review(
-                owner,
-                repo,
-                pr_number,
-                review
-            )
+            self.post_review(owner, repo, pr_number, review)
 
         # Step 5: Return review results
         return review
 
     def post_review(self, owner, repo, pr_number, review):
-        url = (
-            f"https://api.github.com/repos/"
-            f"{owner}/{repo}/issues/{pr_number}/comments"
-        )
+        url = f"https://github.com{owner}/{repo}/issues/{pr_number}/comments"
 
         review_text = self.format_review_comment(review)
-
-        payload = {
-            "body": review_text
-        }
+        payload = {"body": review_text}
 
         response = requests.post(
             url,
@@ -214,12 +198,11 @@ class PRReviewAgent:
 
 
 if __name__ == "__main__":
-    # Ensure relative paths in Helper (like prompt files) resolve from the agent's directory
-    os.chdir(os.path.dirname(os.path.abspath(__file__)))
+    # Set working directory to the root AI_Agents folder so relative paths resolve cleanly
+    os.chdir(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
     agent = PRReviewAgent()
 
-    # GitHub Actions passes TARGET_REPO as "owner/repo"
     target_repo = os.getenv("TARGET_REPO")
     if target_repo and "/" in target_repo:
         owner, repo = target_repo.split("/", 1)
@@ -230,7 +213,9 @@ if __name__ == "__main__":
     pr_number = int(os.getenv("PR_NUMBER", 0))
 
     if not all([owner, repo, pr_number]):
-        raise ValueError("Missing required environment variables: TARGET_REPO (or GITHUB_OWNER/REPO) and PR_NUMBER.")
+        raise ValueError(
+            "Missing required environment variables: TARGET_REPO (or GITHUB_OWNER/REPO) and PR_NUMBER."
+        )
 
     review = agent.review_pr(
         owner=owner,
