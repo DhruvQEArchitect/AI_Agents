@@ -1,8 +1,10 @@
 import os
 import json
 import requests
+import sys
 from openai import OpenAI
 from dotenv import load_dotenv
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from helper import Helper
 
 load_dotenv()
