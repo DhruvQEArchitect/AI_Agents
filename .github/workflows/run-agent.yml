@@ -25,6 +25,9 @@ jobs:
     steps:
       - name: Checkout Agent Code
         uses: actions/checkout@v4
+        with:
+          repository: DhruvQEArchitect/AI_Agents
+          token: ${{ secrets.AGENT_TOKEN }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
