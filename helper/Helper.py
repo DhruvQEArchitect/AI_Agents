@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 
@@ -6,17 +7,24 @@ def read_prompts(filename):
     file_path = data_folder / filename
 
     try:
-        # Read and return the entire prompt as a clean string
         return file_path.read_text(encoding="utf-8").strip()
     except FileNotFoundError:
         print(f"⚠️ Warning: Prompt file '{filename}' not found at {file_path}")
-        return ""  # Return empty string or fallback prompt
+        return ""
 
 
-def select_prompt():
+def select_prompt(default_prompt=None):
+    prompt = default_prompt or os.getenv("PROMPT_FILE")
+    if prompt:
+        return prompt
+
     user_input = input('Select agent: ')
-    if user_input == "1": user_input = "SeniorQA.md"
-    if user_input == "2": user_input = "BDDScripter.md"
-    if user_input == "3": user_input = "BDDScenarioWriter.md"
-    if user_input == "4": user_input = "PRReviewerAgent.md"
+    if user_input == "1":
+        return "SeniorQA.md"
+    if user_input == "2":
+        return "BDDScripter.md"
+    if user_input == "3":
+        return "BDDScenarioWriter.md"
+    if user_input == "4":
+        return "PRReviewerAgent.md"
     return user_input

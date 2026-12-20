@@ -4,7 +4,7 @@ import requests
 import sys
 from openai import OpenAI
 from dotenv import load_dotenv
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from helper import Helper
 
 load_dotenv()
@@ -15,6 +15,7 @@ class PRReviewAgent:
     def __init__(self):
         self.github_token = os.getenv("GITHUB_TOKEN")
         self.groq_api_key = os.getenv("GROQ_API_KEY")
+        self.system_prompt = Helper.read_prompts(Helper.select_prompt("PRReviewerAgent.md"))
 
         self.github_headers = {
             "Authorization": f"Bearer {self.github_token}",

@@ -12,7 +12,7 @@ on:
       model_path:
         required: false
         type: string
-        default: "llama-3.3-70b-versatile" # Change to your preferred default Groq model
+        default: "qwen/qwen3.8-27b"
     secrets:
       AGENT_TOKEN:
         required: true
@@ -39,6 +39,7 @@ jobs:
 
       - name: Run PR Review Agent
         env:
+          PYTHONPATH: .
           GITHUB_TOKEN: ${{ secrets.AGENT_TOKEN }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           MODEL_PATH: ${{ inputs.model_path }}
