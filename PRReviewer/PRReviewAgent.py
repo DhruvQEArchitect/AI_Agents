@@ -213,12 +213,23 @@ class PRReviewAgent:
 
 
 if __name__ == "__main__":
+    # Ensure relative paths in Helper (like prompt files) resolve from the agent's directory
+    os.chdir(os.path.dirname(os.path.abspath(__file__)))
+
     agent = PRReviewAgent()
 
-    owner = os.getenv("GITHUB_OWNER")
-    repo = os.getenv("GITHUB_REPO")
+    # GitHub Actions passes TARGET_REPO as "owner/repo"
+    target_repo = os.getenv("TARGET_REPO")
+    if target_repo and "/" in target_repo:
+        owner, repo = target_repo.split("/", 1)
+    else:
+        owner = os.getenv("GITHUB_OWNER")
+        repo = os.getenv("GITHUB_REPO")
 
-    pr_number = 2
+    pr_number = int(os.getenv("PR_NUMBER", 0))
+
+    if not all([owner, repo, pr_number]):
+        raise ValueError("Missing required environment variables: TARGET_REPO (or GITHUB_OWNER/REPO) and PR_NUMBER.")
 
     review = agent.review_pr(
         owner=owner,
@@ -228,5 +239,4 @@ if __name__ == "__main__":
     )
 
     print("\n========== PR REVIEW ==========\n")
-
     print(json.dumps(review, indent=2))

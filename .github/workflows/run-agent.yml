@@ -1,0 +1,45 @@
+name: Run Groq PR Review Agent
+
+on:
+  workflow_call:
+    inputs:
+      pr_number:
+        required: true
+        type: number
+      target_repo:
+        required: true
+        type: string
+      model_path:
+        required: false
+        type: string
+        default: "llama-3.3-70b-versatile" # Change to your preferred default Groq model
+    secrets:
+      AGENT_TOKEN:
+        required: true
+      GROQ_API_KEY:
+        required: true
+
+jobs:
+  review-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Agent Code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run PR Review Agent
+        env:
+          GITHUB_TOKEN: ${{ secrets.AGENT_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          MODEL_PATH: ${{ inputs.model_path }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          TARGET_REPO: ${{ inputs.target_repo }}
+        run: python PRReviewer/PRReviewAgent.py
