@@ -32,7 +32,7 @@ class PRReviewAgent:
 
         self.llm = OpenAI(
             api_key=self.groq_api_key,
-            base_url="https://groq.com"
+            base_url="https://groq.com/openai/v1"
         )
 
     def get_pr_files(self, owner: str, repo: str, pr_number: int):
