@@ -33,7 +33,7 @@ def run_conductor(
         features_dir: str = "src/test/resources/features",
         steps_dir: str = "src/test/java/stepdefinitions",
         pages_dir: str = "src/test/java/pages",
-        tech_stack: str = "Java 17 + Cucumber + Playwright / RestAssured",
+        tech_stack: str = str(os.getenv("TECH_STACK")),
 ) -> ConductorOutput:
     repo_context = scan_repo_context(steps_dir, pages_dir)
 
