@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-JIRA_URL = os.environ["JIRA_BASE_URL"].rstrip("/")
+JIRA_URL = os.getenv("JIRA_BASE_URL").rstrip("/")
 JIRA_EMAIL = os.environ["JIRA_EMAIL"]
 JIRA_TOKEN = os.environ["JIRA_API_TOKEN"]
 
