@@ -1,15 +1,18 @@
-# Jira-to-BDD Autonomous Agent Pipeline (`BddAgent` + `Conductor`)
+# Jira-Driven Autonomous Test Agent Pipeline (`BddAgent` + `Conductor` + `UnitTestAgent`)
 
-An AI-powered two-agent test automation pipeline that ingests a **Jira ID or URL**, generates declarative **Gherkin BDD
-scenarios**, inspects your existing automation repository to avoid duplicate bindings, and implements compilable **step
-definitions** on a new Git branch.
+An AI-powered multi-agent test engineering pipeline that ingests a **Jira ID or URL**, generates declarative **Gherkin
+BDD scenarios**, implements compilable **step definitions** (for QA/SDETs), and writes isolated **unit tests** (for
+Developers)—all controlled from a single CLI entry point (`orchestrator.py`).
 
 ---
 
 ## Architecture Overview
 
 ```text
-Jira ID / URL ──▶ [BddAgent] ──▶ BddSpec (JSON) ──▶ [Conductor] ──▶ .feature + Step Code
-                      │                                  │
-               Jira REST API v3                 Scans Existing Steps & POMs
-            (Summary, Desc, AC)                 Creates Branch & Writes Files
+                       ┌──▶ [BddAgent] ──────▶ [Conductor] ──▶ .feature + Step Definitions (QE)
+Jira ID / URL ──▶ [jira_client]
+                       └──▶ [UnitTestAgent] ──▶ Scans Source & Test Templates ──▶ Unit Tests (Dev)
+                                  ▲
+                                  │
+                         [orchestrator.py]
+                    (--mode bdd | unit | all)
