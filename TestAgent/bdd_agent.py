@@ -15,8 +15,8 @@ client = OpenAI(
 
 
 def _load_bdd_skills() -> str:
-    """Reads only the BddAgent section from TestAgent/skills.md."""
-    skills_file = Path(__file__).parent / "skills.md"
+    """Reads only the BddAgent section from AI_Agents/skills/jira-gherkin-authoring/skills.md."""
+    skills_file = Path(__file__).parent.parent / "skills/jira-gherkin-authoring/SKILL.md"
     if not skills_file.exists():
         return ""
 
