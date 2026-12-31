@@ -2,7 +2,9 @@ import os
 import json
 import requests
 import sys
+import re
 from openai import OpenAI
+from pathlib import Path
 from dotenv import load_dotenv
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -23,7 +25,13 @@ class PRReviewAgent:
         if not self.groq_api_key:
             raise ValueError("Missing GROQ_API_KEY environment variable.")
 
-        self.system_prompt = Helper.read_prompts(Helper.select_prompt("PRReviewerAgent.md"))
+        base_prompt = Helper.read_prompts(Helper.select_prompt("PRReviewerAgent.md"))
+        pr_skills = self._load_pr_skills()
+        self.system_prompt = (
+            f"{base_prompt}\n\n### Additional Skills & Review Standards\n{pr_skills}"
+            if pr_skills
+            else base_prompt
+        )
 
         self.github_headers = {
             "Authorization": f"Bearer {self.github_token}",
@@ -34,6 +42,17 @@ class PRReviewAgent:
             api_key=self.groq_api_key,
             base_url="https://api.groq.com/openai/v1"
         )
+
+    def _load_pr_skills(self) -> str:
+        """Reads only the BddAgent section from AI_Agents/skills/pr_review-test-automation/skills.md."""
+        skills_file = Path(__file__).parent.parent / "skills/pr_review-test-automation/SKILL.md"
+        if not skills_file.exists():
+            return ""
+
+        content = skills_file.read_text(encoding="utf-8")
+        # Extract only the '## BddAgent' section so other agents' rules don't waste tokens
+        match = re.search(r"(##\s+pr_review.*?)(?=\n##\s+|\Z)", content, flags=re.DOTALL | re.IGNORECASE)
+        return match.group(1).strip() if match else content.strip()
 
     def get_pr_files(self, owner: str, repo: str, pr_number: int):
         url = f"https://api.github.com/repos/{owner}/{repo}/pulls/{pr_number}/files"
@@ -137,11 +156,11 @@ class PRReviewAgent:
         return comment
 
     def review_pr(
-        self,
-        owner: str,
-        repo: str,
-        pr_number: int,
-        post_comments: bool = True
+            self,
+            owner: str,
+            repo: str,
+            pr_number: int,
+            post_comments: bool = True
     ):
         print(f"Reviewing PR #{pr_number} in {owner}/{repo}")
 
